@@ -1,0 +1,58 @@
+{
+  "name": "gemini-research",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "CLI and agent Skill to run Gemini Web (Deep Research & search-grounded Chat) via your logged-in Chrome without API fees",
+  "homepage": "https://github.com/donghao95/gemini-research#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/donghao95/gemini-research.git"
+  },
+  "bugs": {
+    "url": "https://github.com/donghao95/gemini-research/issues"
+  },
+  "keywords": [
+    "gemini",
+    "deep-research",
+    "research",
+    "cli",
+    "agent-skill",
+    "claude-code",
+    "playwright",
+    "chrome"
+  ],
+  "type": "module",
+  "bin": {
+    "gemini-research": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "LICENSE",
+    "README.md",
+    "README.zh-CN.md",
+    "THIRD_PARTY_LICENSES"
+  ],
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "prepublishOnly": "npm run build",
+    "check": "tsc -p tsconfig.check.json --noEmit",
+    "test": "npm run build && node --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "linkedom": "0.18.15",
+    "playwright-core": "1.65.1",
+    "turndown": "7.2.5",
+    "ws": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/turndown": "5.0.6",
+    "@types/ws": "^8.18.0",
+    "typescript": "5.9.3"
+  }
+}

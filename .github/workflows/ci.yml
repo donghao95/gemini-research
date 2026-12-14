@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run build
+      - run: npm run check
+      - run: npm test
+      - run: npm pack --dry-run
+
+  runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '20.19.0'
+      - run: npm ci
+      - run: npm run build
+      - name: 在隔离的主目录中检查 CLI 帮助和自检报告
+        run: |
+          HOME="$(mktemp -d)" node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { spawnSync } from 'node:child_process';
+          import { join } from 'node:path';
+
+          const run = arg => spawnSync(process.execPath, ['dist/cli.js', arg], { encoding: 'utf8' });
+          const help = run('--help');
+          assert.equal(help.status, 0, help.stderr);
+          assert.match(help.stdout, /^  gemini-research doctor$/m);
+          assert.match(help.stdout, /^  gemini-research wait <id>/m);
+
+          const doctor = run('doctor');
+          assert.equal(doctor.status, 1, doctor.stderr);
+          assert.equal(doctor.stderr, '');
+          const report = JSON.parse(doctor.stdout);
+          assert.equal(report.ok, false);
+          assert.equal(report.checks.node.ok, true);
+          assert.equal(report.checks.config.details.using_defaults, true);
+          assert.deepEqual(report.checks.extension_token, {
+            ok: false, details: { path: join(process.env.HOME, '.config', 'gemini-research', 'extension-token'), present: false },
+          });
+          assert.deepEqual(report.checks.extension_connection, { ok: null, skipped: true });
+          assert.deepEqual(report.checks.gemini_session, { ok: null, skipped: true });
+          assert.ok(report.issues.some(issue => issue.step === 'extension_token' && issue.user_action));
+          assert.equal(report.next_step, report.issues[0].user_action);
+          JS
