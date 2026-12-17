@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { Page } from 'playwright-core';
 import { deleteConversation } from '../src/actions.ts';
 import { appUrl, useConversation, type Tabs } from '../src/connect.ts';
-import { dom, labels } from '../src/selectors.ts';
+import { dom } from '../src/selectors.ts';
 
 test('对话跳回新对话页或进入其他对话时不执行删除', async () => {
   for (const url of [appUrl, appUrl + '/other']) {
@@ -39,9 +39,9 @@ test('删除依次派发三个点击并确认弹窗、侧栏和对话页状态',
   } as unknown as Page;
   assert.deepEqual(await deleteConversation(page, 'sample'), { conversation_id: 'sample', deleted: true });
   assert.deepEqual(events, [
-    'click /button' + labels.conversationActions,
-    'click /menuitem' + labels.deleteMenuItem,
-    'click /dialog/button' + labels.confirmDelete,
+    'click /[data-test-id="conversation-actions-menu-icon-button"]',
+    'click /[data-test-id="delete-button"]',
+    'click /dialog/[data-test-id="confirm-button"]',
     'detached /dialog',
     'detached /' + dom.recent + '/a[href*="/app/sample"]',
     'attached /' + dom.modeSwitch,

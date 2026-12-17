@@ -63,7 +63,7 @@ export type AskDiagnostics = {
 export function formatAskFailure(error: unknown, { url, page }: AskDiagnostics) {
   if (error instanceof AskSelectionError) {
     const name = page?.model_picker_name;
-    const actual = name?.match(/当前模式为“([^”]+)”/)?.[1] ?? name?.match(/currently\s+(.+)$/)?.[1];
+    const actual = name?.match(/已选模型：(.+)$/)?.[1] ?? name?.match(/currently\s+(.+)$/)?.[1];
     return `modelPicker at ${url}: expected ${error.kind} ${error.expected}, found ${actual ?? 'unknown'}.`;
   }
   if (error instanceof AskConversationTimeout)

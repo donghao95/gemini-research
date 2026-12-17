@@ -22,5 +22,15 @@ test('把 Gemini 结构的正文转成 Markdown，并提取去重的文档链接
 
 test('保留长回复正文', () => {
   const text = '正文'.repeat(40_000);
-  assert.equal(toMarkdown(`<message-content><p>${text}</p></message-content>`).markdown, text);
+  assert.equal(toMarkdown(`<div data-model-response-turn-id="r_1"><p>${text}</p></div>`).markdown, text);
+});
+
+test('清除推荐追问、来源徽章和列表装饰序号等 data-hide-from-message-actions 节点', () => {
+  const html = `<div data-model-response-turn-id="r_1">
+    <div><p>7</p></div>
+    <ol start="1"><li><div data-hide-from-message-actions=""><span>1.</span></div><p>第一条<span data-hide-from-message-actions=""><button type="button">来源</button></span></p></li></ol>
+    <div data-hide-from-message-actions=""><div data-testid="elicitation"><h3>If you want to explore the number 7:</h3><button type="button">Explore more</button></div></div>
+  </div>`;
+  const { markdown } = toMarkdown(html);
+  assert.equal(markdown, '7\n\n1.  第一条');
 });

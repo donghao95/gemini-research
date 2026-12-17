@@ -6,7 +6,13 @@ import type { StateSnapshot } from './state.ts';
 export type Observation = Omit<StateSnapshot, 'sinceSent'> & { progress: string | null };
 
 export function readResponseContent(selectors: typeof dom, root: Document = document) {
-  const text = (element: Element | null | undefined) => (element?.textContent ?? '').trim().replace(/\s+/g, ' ');
+  const text = (element: Element | null | undefined) => {
+    if (!element)
+      return '';
+    const clone = element.cloneNode(true) as Element;
+    clone.querySelectorAll('[aria-hidden="true"]').forEach(node => node.remove());
+    return (clone.textContent ?? '').trim().replace(/\s+/g, ' ');
+  };
   const turns = root.querySelectorAll(selectors.userTurn);
   const lastUser = turns[turns.length - 1];
   const responses = root.querySelectorAll(selectors.response);
@@ -15,10 +21,10 @@ export function readResponseContent(selectors: typeof dom, root: Document = docu
     return { last: null, progress: null };
   const header = last.querySelector(selectors.stepsHeader);
   const steps = last.querySelectorAll(selectors.stepText);
-  const progress = [header?.getAttribute('aria-label'), text(steps[steps.length - 1])].filter(Boolean).join('｜');
+  const progress = [text(header), text(steps[steps.length - 1])].filter(Boolean).join('｜');
   return {
     last: {
-      stepsDone: header ? header.classList.contains('done') : null,
+      stepsDone: header ? header.localName === 'button' : null,
       awaitingSubagents: last.querySelector(selectors.subagent) !== null &&
         last.querySelector(selectors.stepsFinished) === null,
       bodyLength: last.querySelector<HTMLElement>(selectors.body)?.innerText.trim().length ?? 0,

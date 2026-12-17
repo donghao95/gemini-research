@@ -19,7 +19,7 @@ export function toMarkdown(html: string, base = appUrl) {
   const { document } = parseHTML('<html><body></body></html>');
   const root = document.body;
   root.innerHTML = html;
-  root.querySelectorAll('button, [role="button"], [aria-hidden="true"], script, style').forEach(node => node.remove());
+  root.querySelectorAll('button, [role="button"], [aria-hidden="true"], [data-hide-from-message-actions], script, style').forEach(node => node.remove());
   const docLinks = new Set<string>();
   for (const anchor of root.querySelectorAll('a[href]')) {
     const url = destination(anchor.getAttribute('href')!, base);

@@ -23,13 +23,11 @@ export type Asked = ReturnType<typeof normalizeAsk> & {
 
 async function pasteAndSend(page: Page, prompt: string) {
   await withElement(page, 'editor', editor => editor.evaluate((element, text) => {
-    const clipboardData = new DataTransfer();
-    clipboardData.setData('text/plain', text);
     (element as HTMLElement).focus();
-    // Gemini 会把没发出的草稿带到新标签，先清空输入框。
     getSelection()!.selectAllChildren(element);
     document.execCommand('delete');
-    element.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+    // 2026-12-16 实测：新版 Lexical contenteditable 用 execCommand 插入文本后会启用发送按钮。
+    document.execCommand('insertText', false, text);
   }, prompt));
   const filledEditor = locators(page).editor.filter({ visible: true, hasText: /\S/ });
   const enabled = page.locator(':not(:disabled):not([disabled]):not([aria-disabled="true"])');
@@ -106,10 +104,7 @@ export async function send(page: Page, { conversation_id, prompt }: SendInput) {
   const turns = await page.locator(dom.userTurn).count();
   const sentAt = await pasteAndSend(page, prompt);
   try {
-    await page.waitForFunction(
-      ({ selector, before }) => document.querySelectorAll(selector).length > before,
-      { selector: dom.userTurn, before: turns },
-    );
+    await page.locator(dom.userTurn).nth(turns).waitFor({ state: 'attached' });
   } catch (error) {
     throw new Error(`No new userTurn at ${page.url()}: ${errorMessage(error)}`);
   }

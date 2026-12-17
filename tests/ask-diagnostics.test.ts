@@ -34,7 +34,7 @@ const diagnostics = {
     hasFocus: false,
     wasDiscarded: null,
     performance_now_ms: 1234.56,
-    model_picker_name: '打开模式选择器，当前模式为“Hydrogen 高”',
+    model_picker_name: '已选模型：Hydrogen 高',
     send_visible: true,
     send_disabled: false,
     editor_characters: 12,
@@ -50,7 +50,7 @@ test('现场文字包含页面状态、标签时间、控件状态和截图失�
     'URL: https://gemini.google.com/app',
     'Page visibility=hidden, focus=false, discarded=null, age=1234.6ms',
     'Work tab age=1800.1s, since previous use=90.5s',
-    'modelPicker=打开模式选择器，当前模式为“Hydrogen 高”, send visible=true, disabled=false, editor characters=12',
+    'modelPicker=已选模型：Hydrogen 高, send visible=true, disabled=false, editor characters=12',
     'Screenshot failed: 页面已关闭',
   ].join('\n'));
 });
@@ -90,7 +90,8 @@ test('等待对话 ID 超时统一提示先查最近对话', () => {
 test('中英文选择器都能提取带等级和不带等级的模型名', () => {
   const error = new AskSelectionError('model', 'Hydrogen', new Error('timeout'));
   for (const [model_picker_name, actual] of [
-    ['打开模式选择器，当前模式为“Neon”', 'Neon'],
+    ['已选模型：Neon', 'Neon'],
+    ['已选模型：Neon 高', 'Neon 高'],
     ['Open mode picker, currently Neon', 'Neon'],
     ['Open mode picker, currently Carbon Medium', 'Carbon Medium'],
     ['Open mode picker, currently Neon High', 'Neon High'],

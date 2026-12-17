@@ -38,33 +38,60 @@ test('这一轮派出了子智能体，等它们交回再写最终回复，期�
 
 // 只保留状态判定涉及的结构，不依赖本地 probe 生成的私人对话。
 function subagentResponse(lastStep: string, copy: string) {
-  const { document } = parseHTML(`<model-response>
-    <div class="thinking-header done"></div>
-    <div class="steps-list">
-      <div class="step-row">${'<span class="subagent-tag"></span>'.repeat(4)}</div>
-      ${lastStep}
+  const { document } = parseHTML(`<section data-test-id="model-response">
+    <div data-testid="spark-thinking-steps">
+      <button data-testid="spark-thinking-steps-header" type="button">
+        <span>调研进展</span>
+        <span aria-hidden="true">keyboard_arrow_down</span>
+      </button>
+      <div data-testid="spark-thinking-steps-window">
+        <div data-step-type="SUBAGENT_ROW" data-testid="spark-thinking-step">${'<span data-testid="spark-subagent-tag">智能体</span>'.repeat(4)}</div>
+        ${lastStep}
+      </div>
     </div>
-    <message-content>结果</message-content>
+    <div data-model-response-turn-id="r_1">结果</div>
     <button aria-label="${copy}"></button>
-  </model-response>`);
-  const { last } = readResponseContent(dom, document);
+  </section>`);
+  const { last, progress } = readResponseContent(dom, document);
   assert.ok(last);
   assert.equal(document.querySelectorAll(dom.subagent).length, 4);
-  const hasActions = labels.copy.test(document.querySelector('button')!.getAttribute('aria-label')!);
-  return { ...last, hasActions };
+  const hasActions = labels.copy.test(document.querySelector('button[aria-label]')!.getAttribute('aria-label')!);
+  return { last: { ...last, hasActions }, progress };
 }
 
 test('最终回复带已交回的子智能体标签时判定完成', () => {
-  const last = subagentResponse(`<div class="step-row"><div class="step-marker">
-    <gem-icon fonticonname="check_circle"></gem-icon></div></div>`, 'Copy');
+  const { last, progress } = subagentResponse(`<div data-step-type="COMPLETE" data-testid="spark-thinking-step">
+    <span aria-hidden="true">check_circle</span><span>完成</span></div>`, 'Copy');
+  assert.equal(last.stepsDone, true);
   assert.equal(last.awaitingSubagents, false);
+  assert.equal(progress, '调研进展｜完成');
   assert.equal(state({ last }), 'done');
 });
 
 test('派发回执的步骤列表停在子智能体行，判定运行', () => {
-  const last = subagentResponse('', '复制');
+  const { last } = subagentResponse('', '复制回答');
+  assert.equal(last.stepsDone, true);
   assert.equal(last.awaitingSubagents, true);
   assert.equal(state({ last }), 'running');
+});
+
+test('思考中的步骤标题为 div 且排除隐藏图标文字', () => {
+  const { document } = parseHTML(`<section data-test-id="model-response">
+    <div data-testid="spark-thinking-steps">
+      <div data-testid="chat-turn-thinking" role="status">
+        <div data-testid="spark-thinking-steps-header">
+          <span aria-hidden="true" data-testid="thinking-dots-animation"><svg></svg></span>
+          <span>正在深入思考…</span>
+        </div>
+      </div>
+    </div>
+  </section>`);
+  const { last, progress } = readResponseContent(dom, document);
+  assert.ok(last);
+  assert.equal(last.stepsDone, false);
+  assert.equal(last.awaitingSubagents, false);
+  assert.equal(progress, '正在深入思考…');
+  assert.equal(state({ last: { ...last, hasActions: false } }), 'running');
 });
 
 test('有确认卡时等用户选', () => {

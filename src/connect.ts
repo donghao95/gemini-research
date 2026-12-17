@@ -68,7 +68,7 @@ export async function inspectSession(tabs: Tabs): Promise<CheckStatus> {
     const loc = await waitForGemini(page, true);
     await loc.editor.filter({ visible: true }).first().waitFor();
     const label = await loc.modelPicker.getAttribute('aria-label');
-    const language = label?.includes('打开模式选择器') ? 'zh' : label?.includes('Open mode picker') ? 'en' : 'unknown';
+    const language = label?.startsWith('已选模型：') ? 'zh' : label?.includes('Open mode picker') ? 'en' : 'unknown';
     return { ok: true, details: { signed_in: true, ui_language: language, active_mode_label: label } };
   } catch (error) {
     if (page && (error instanceof SetupError || !isGeminiPage(page.url()))) {
